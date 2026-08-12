@@ -1,0 +1,15 @@
+{
+  "_instructions": "Copy this file to config.json and fill in your values via /setup. Never commit config.json.",
+  "active_profile": null,
+  "profiles": {
+    "example": {
+      "label": "Example Org",
+      "tableau": {
+        "server_url": "https://us-east-1.online.tableau.com/",
+        "site_name": "<your-site-name>",
+        "pat_name": "Claude Code",
+        "pat_secret": "<your-PAT-secret>"
+      }
+    }
+  }
+}

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pulse Engagement Builder</title>
+<style>
+  :root { --sf:#00a1e0; --ink:#172b4d; --ok:#2e7d32; --bad:#c8373b; --line:#d2d8e0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+         background:#f4f6fb; color:var(--ink); }
+  header { background:linear-gradient(90deg,#032d60,#00a1e0); color:#fff; padding:22px 32px; }
+  header h1 { margin:0; font-size:22px; } header p { margin:4px 0 0; opacity:.85; font-size:13px; }
+  .wrap { max-width:980px; margin:24px auto; padding:0 20px 60px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:22px 24px;
+          margin-bottom:20px; box-shadow:0 1px 3px rgba(20,43,77,.06); }
+  .card h2 { margin:0 0 14px; font-size:16px; }
+  label { display:block; font-size:12px; font-weight:600; margin:10px 0 4px; color:#48546b; }
+  input, select, textarea { width:100%; padding:9px 11px; border:1px solid var(--line);
+          border-radius:8px; font-size:14px; font-family:inherit; }
+  textarea { min-height:52px; resize:vertical; }
+  .row { display:flex; gap:14px; } .row > div { flex:1; }
+  button { background:var(--sf); color:#fff; border:0; padding:11px 20px; border-radius:8px;
+           font-size:14px; font-weight:600; cursor:pointer; }
+  button.ghost { background:#eef2f8; color:var(--ink); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .pill { display:inline-block; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; }
+  .pill.ok { background:#e6f4ea; color:var(--ok);} .pill.bad{ background:#fbe9e9; color:var(--bad);}
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { text-align:left; padding:6px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:11px; text-transform:uppercase; color:#7a869a; }
+  td input, td select, td textarea { padding:5px 7px; font-size:12px; }
+  .metric-primary td:first-child { border-left:3px solid var(--sf); }
+  #log { background:#0d1b2e; color:#d7e3f4; font-family:ui-monospace,Menlo,monospace; font-size:12px;
+         border-radius:10px; padding:14px; height:260px; overflow:auto; white-space:pre-wrap; }
+  .muted { color:#7a869a; font-size:12px; }
+  a.dl { display:inline-block; margin:4px 8px 4px 0; font-size:13px; }
+  .hidden { display:none; }
+  .toggle { display:flex; align-items:center; gap:8px; margin-top:6px; }
+  .toggle input { width:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pulse Engagement Builder</h1>
+  <p>Turn a company's metrics into a guided Tableau Pulse success story — data, metrics, docs, and a Salesforce-template deck.</p>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <h2>1 · Connection</h2>
+    <div id="conn">Checking active Tableau Cloud connection…</div>
+  </div>
+
+  <div class="card">
+    <h2>2 · Engagement</h2>
+    <div class="row">
+      <div><label>Company (published / fictitious name)</label><input id="company" placeholder="Meridian Logistics"/></div>
+      <div><label>Persona / audience</label><input id="persona" placeholder="VP of Customer Success"/></div>
+    </div>
+    <label>Use case (the problem this success story tells)</label>
+    <input id="use_case" placeholder="Customer support satisfaction declining"/>
+    <div class="row">
+      <div><label>Months of history</label><input id="months" type="number" value="24"/></div>
+      <div><label>"Uh oh" severity</label>
+        <select id="severity">
+          <option value="0.15">Subtle (~15%)</option>
+          <option value="0.28">Moderate (~28%)</option>
+          <option value="0.45" selected>Severe (~45%)</option>
+        </select>
+      </div>
+    </div>
+    <div class="toggle"><input type="checkbox" id="publish" checked/><label style="margin:0">Publish to Tableau Pulse</label></div>
+    <div class="toggle"><input type="checkbox" id="make_deck" checked/><label style="margin:0">Create a presentation (Salesforce Corporate Template 2026)</label></div>
+    <div style="margin-top:14px"><button id="suggest">Suggest metric slate →</button></div>
+  </div>
+
+  <div class="card hidden" id="metricCard">
+    <h2>3 · Metric slate <span class="muted">(1 primary carries the story; edit freely)</span></h2>
+    <table id="mtable">
+      <thead><tr>
+        <th>Metric</th><th>Role</th><th>Type</th><th>Sentiment</th><th>Unit</th><th>Why it matters</th><th></th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+    <div style="margin-top:10px"><button class="ghost" id="addRow">+ Add metric</button></div>
+    <div style="margin-top:16px"><button id="build">Build engagement 🚀</button></div>
+  </div>
+
+  <div class="card hidden" id="runCard">
+    <h2>4 · Build progress</h2>
+    <div id="log"></div>
+    <div id="assets" style="margin-top:14px"></div>
+  </div>
+
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+
+async function checkConn(){
+  const r = await fetch('/api/connection'); const d = await r.json();
+  if(d.ok){
+    $('#conn').innerHTML = `<span class="pill ok">Connected</span> &nbsp; <b>${d.label}</b>
+      <div class="muted">${d.server_url} · site <code>${d.site_name}</code></div>`;
+  } else {
+    $('#conn').innerHTML = `<span class="pill bad">Not connected</span> ${d.message||''}
+      <div class="muted">Run <code>/setup</code> in the CLI first.</div>`;
+  }
+}
+checkConn();
+
+function metricRow(m){
+  const tr = document.createElement('tr');
+  if(m.role==='primary') tr.className='metric-primary';
+  tr.innerHTML = `
+    <td><input class="c-label" value="${m.label||''}"/></td>
+    <td><select class="c-role">
+      <option ${m.role==='primary'?'selected':''}>primary</option>
+      <option ${m.role!=='primary'?'selected':''}>supporting</option></select></td>
+    <td><select class="c-kind">
+      ${['rate','flow','snapped'].map(k=>`<option ${m.kind===k?'selected':''}>${k}</option>`).join('')}</select></td>
+    <td><select class="c-sentiment">
+      <option value="up" ${m.sentiment==='up'?'selected':''}>up good</option>
+      <option value="down" ${m.sentiment==='down'?'selected':''}>down good</option></select></td>
+    <td><select class="c-unit">
+      ${['number','percent','currency'].map(u=>`<option ${m.unit===u?'selected':''}>${u}</option>`).join('')}</select></td>
+    <td><textarea class="c-why">${m.why_it_matters||''}</textarea></td>
+    <td><button class="ghost c-del" style="padding:4px 9px">✕</button></td>`;
+  tr.querySelector('.c-del').onclick = ()=>tr.remove();
+  tr.querySelector('.c-role').onchange = e=>{
+    tr.className = e.target.value==='primary'?'metric-primary':'';
+  };
+  return tr;
+}
+
+$('#suggest').onclick = async ()=>{
+  const body = {persona:$('#persona').value, company:$('#company').value};
+  const r = await fetch('/api/suggest-metrics',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body)});
+  const d = await r.json();
+  const tb = $('#mtable tbody'); tb.innerHTML='';
+  d.metrics.forEach(m=>tb.appendChild(metricRow(m)));
+  window._dims = d.dimensions;
+  $('#metricCard').classList.remove('hidden');
+  $('#metricCard').scrollIntoView({behavior:'smooth'});
+};
+
+$('#addRow').onclick = ()=> $('#mtable tbody').appendChild(metricRow({role:'supporting',kind:'rate',sentiment:'up',unit:'number'}));
+
+function collectMetrics(){
+  return [...document.querySelectorAll('#mtable tbody tr')].map(tr=>({
+    label: tr.querySelector('.c-label').value,
+    role: tr.querySelector('.c-role').value,
+    kind: tr.querySelector('.c-kind').value,
+    sentiment: tr.querySelector('.c-sentiment').value,
+    unit: tr.querySelector('.c-unit').value,
+    why_it_matters: tr.querySelector('.c-why').value,
+    description: tr.querySelector('.c-why').value,
+  })).filter(m=>m.label.trim());
+}
+
+$('#build').onclick = async ()=>{
+  const metrics = collectMetrics();
+  if(!$('#company').value || !$('#use_case').value || !metrics.length){
+    alert('Company, use case, and at least one metric are required.'); return;
+  }
+  const body = {
+    company:$('#company').value, use_case:$('#use_case').value, persona:$('#persona').value,
+    metrics, dimensions: window._dims||{},
+    months_history: parseInt($('#months').value)||24,
+    signal_magnitude: parseFloat($('#severity').value),
+    make_deck: $('#make_deck').checked, publish: $('#publish').checked,
+  };
+  $('#build').disabled = true;
+  $('#runCard').classList.remove('hidden');
+  $('#runCard').scrollIntoView({behavior:'smooth'});
+  $('#log').textContent=''; $('#assets').innerHTML='';
+  const r = await fetch('/api/build',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body)});
+  const {job_id} = await r.json();
+  poll(job_id);
+};
+
+async function poll(id){
+  const r = await fetch('/api/job/'+id); const d = await r.json();
+  $('#log').textContent = d.logs.join('\n');
+  $('#log').scrollTop = $('#log').scrollHeight;
+  if(d.status==='running'){ setTimeout(()=>poll(id), 1200); return; }
+  $('#build').disabled = false;
+  if(d.status==='done'){ renderAssets(d.result); }
+}
+
+function dl(label, path){
+  if(!path) return '';
+  return `<a class="dl" href="/api/download?path=${encodeURIComponent(path)}">⬇ ${label}</a>`;
+}
+function renderAssets(res){
+  let h = '<b>Assets</b><br>';
+  h += dl('CSV', res.csv) + dl('Hyper', res.hyper) + dl('Walkthrough', res.walkthrough)
+     + dl('Methodology', res.methodology) + dl('Deck (PPTX)', res.deck);
+  if(res.pulse_url) h += `<div class="muted" style="margin-top:8px">Pulse: <a href="${res.pulse_url}" target="_blank">${res.pulse_url}</a></div>`;
+  if(res.project) h += `<div class="muted">Project: ${res.project} · Group: ${res.group||''}</div>`;
+  if(res.metrics) h += `<div class="muted">Created ${res.metrics.length} Pulse definitions.</div>`;
+  $('#assets').innerHTML = h;
+}
+</script>
+</body>
+</html>

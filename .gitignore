@@ -1,0 +1,27 @@
+# Credentials and local-only config — never commit
+config.json
+.claude/settings.local.json
+CLAUDE.local.md
+.pulse_validation_state.json
+.pulse_validator.hyper
+
+# Downloaded/generated artifacts
+*.hyper
+*.tdsx
+hyperd.log
+
+# Demo output — generated at runtime, not source
+demos/
+
+# Presentation decks — not source, user-specific
+*.pptx
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# macOS
+.DS_Store
