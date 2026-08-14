@@ -1,6 +1,6 @@
 # Pulse Builder — Feature Overview
 
-A Claude Code tool for Tableau Solutions Engineers to rapidly build compelling, story-driven **Tableau Pulse** demos — without writing a line of code.
+A Claude Code + local-webapp toolkit for Analytics Success Guides to rapidly build compelling, story-driven **Tableau Pulse** engagements — without writing a line of code. Drive it from the `/run` slash command in Claude Code, or from the browser at `http://127.0.0.1:8000` via `python3 webapp/app.py`.
 
 ---
 
@@ -19,6 +19,7 @@ A Claude Code tool for Tableau Solutions Engineers to rapidly build compelling, 
 - Creates Pulse metric definitions with correct granularities (Month / Quarter / Year)
 - Creates a Tableau group and subscribes it to every metric automatically
 - Exports the dataset as CSV alongside the demo
+- Optionally generates a Salesforce-branded `.pptx` deck (Corporate Template 2026), walkthrough `.docx`, and methodology `.docx`
 
 ---
 
